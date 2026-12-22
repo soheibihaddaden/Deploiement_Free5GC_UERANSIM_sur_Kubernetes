@@ -47,6 +47,10 @@ Simulation complète d’un réseau **5G Standalone (SA)** local avec le cœur o
 - Docker
 - kind v0.22.0+
 - kubectl & helm v3
+- Module noyau [gtp5g](https://github.com/free5gc/gtp5g) chargé sur l'hôte (utilisé par l'UPF)
+- [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) installé dans le cluster (interfaces N2, N3, N4, N6)
+
+Les charts Helm sont ceux du projet [towards5gs-helm](https://github.com/Orange-OpenSource/towards5gs-helm) (Orange).
 
 ```bash
 sudo apt update && sudo apt install docker.io -y
@@ -72,16 +76,16 @@ kind create cluster --name free5gc
 
 ## Déploiement de Free5GC
 ```bash
-helm repo add free5gc https://free5gc.org/charts
+helm repo add towards5gs https://raw.githubusercontent.com/Orange-OpenSource/towards5gs-helm/main/repo/
 helm repo update
-helm install free5gc-premier free5gc/free5gc -n free5gc --create-namespace
+helm install free5gc-premier towards5gs/free5gc -n free5gc --create-namespace
 ```
 
 ---
 
 ## Déploiement UERANSIM (gNB + UE)
 ```bash
-helm install ueransim-premier free5gc/ueransim -n free5gc
+helm install ueransim-premier towards5gs/ueransim -n free5gc
 ```
 
 ---
@@ -97,6 +101,10 @@ kubectl delete pod -n free5gc -l component=gnb
 ---
 
 ## Création de l’abonné (WebUI)
+
+```bash
+kubectl port-forward -n free5gc svc/webui-service 3000:5000
+```
 
 URL : http://localhost:3000 → *admin / free5gc*
 
@@ -127,8 +135,8 @@ kubectl logs -n free5gc <GNB_POD> | grep NGSetup
 
 ### ✔️ Association PFCP (SMF ↔ UPF)
 ```bash
-kubectl logs -n free5gc -l app=smf | grep PFCP
-kubectl logs -n free5gc -l app=upf | grep PFCP
+kubectl logs -n free5gc -l nf=smf | grep PFCP
+kubectl logs -n free5gc -l nf=upf | grep PFCP
 # → PFCP Association Setup Accepted
 ```
 
@@ -141,7 +149,7 @@ kubectl logs -n free5gc <UE_POD> | grep "PDU Session Establishment Accept"
 
 ## Vérification du plan utilisateur (GTP-U)
 ```bash
-kubectl logs -n free5gc -l app=upf | grep GTP
+kubectl logs -n free5gc -l nf=upf | grep GTP
 # → [INFO][UPF][Gtp5g] Forwarder started
 ```
 
@@ -207,6 +215,6 @@ kind delete cluster --name free5gc
 
 ## License
 
-Ce projet est sous licence **MIT** – voir LICENSE.
+Ce projet est sous licence **MIT** : voir [LICENSE](LICENSE).
 
 ---
